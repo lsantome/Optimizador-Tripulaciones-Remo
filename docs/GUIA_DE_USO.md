@@ -15,7 +15,7 @@
 Los valores predefinidos son editables en el panel **Barco** de la pestaña Tripulación.
 - **Numeración de popa a proa:** patrón → 1 → 2 → … → 6 → proel. En el esquema, **proa arriba y popa abajo**.
 - **Popa / proa:** cada puesto cuenta como popa si está a popa del centro del casco y como proa si está a proa. En la trainera: popa = bancadas 1–3 + patrón, proa = bancadas 4–6 + proel. En trainerilla (bancadas 1–3 popa, 4–6 proa) y batel (1–2 popa, 3–4 proa) el reparto sale de la posición de cada bancada.
-- **Patrón:** solo aporta peso. Nunca se usa su potencia, aunque la tenga escrita.
+- **Patrón:** solo aporta peso. Nunca se usa su potencia, aunque la tenga escrita. La app **no comprueba su peso mínimo** (depende de la competición y la categoría): cualquier persona con la posición `T` puede ir de patrón.
 - **Proel:** se sienta sobre el eje; su peso suma a proa pero **no** al desequilibrio babor/estribor. Su potencia suma a la banda configurada (babor por defecto).
 
 ## 2. Pestaña «Configuración»
@@ -86,14 +86,13 @@ El interruptor **Básico / Avanzado** de la barra superior solo cambia lo que se
 - **Avanzada:** añade el desequilibrio por W/kg, el asiento estimado, la dispersión de masas (cabeceo), el punto de W/kg del círculo, los cuatro deslizadores de pesos del optimizador y la referencia de CG. Son estimaciones o heurísticas sin validar: úsalas con el mismo criterio que una regla empírica.
 
 ### Modo Automático
-1. **Categoría:** fija el peso mínimo del patrón (senior masculino 55 kg, femenino 50 kg, libre 0).
-2. **Banda del proel:** babor o estribor.
-3. **Prioridad:** *Solo peso* (no necesita potencias), *Vatios absolutos* o *W/kg* (avisan si falta algún dato).
-4. **Peso medio máximo** (toda la tripulación con patrón, 82 kg por defecto): superarlo penaliza fuerte.
-5. **Deslizadores** (0–2, solo en vista avanzada): desequilibrio de bandas, desplazamiento del CG, dispersión de masas (cabeceo), homogeneidad de pareja. Los valores por defecto (1,0) no están calibrados con datos de regatas.
-6. **Remeros disponibles:** desmarca lesionados o ausentes.
-7. **Parámetros avanzados** (solo en vista avanzada): referencia de CG (0,50 = centro geométrico; es una hipótesis: si conoces el centro de carena real del barco, introdúcelo). El peso del casco se ajusta en el panel **Barco**.
-8. **Optimizar alineación** → hasta 3 propuestas (Alineación A/B/C), cada una con su esquema y métricas.
+1. **Banda del proel:** babor o estribor.
+2. **Prioridad:** *Solo peso* (no necesita potencias), *Vatios absolutos* o *W/kg* (avisan si falta algún dato).
+3. **Peso medio máximo** (toda la tripulación con patrón, 82 kg por defecto): superarlo penaliza fuerte.
+4. **Deslizadores** (0–2, solo en vista avanzada): desequilibrio de bandas, desplazamiento del CG, dispersión de masas (cabeceo), homogeneidad de pareja. Los valores por defecto (1,0) no están calibrados con datos de regatas.
+5. **Remeros disponibles:** desmarca lesionados o ausentes.
+6. **Parámetros avanzados** (solo en vista avanzada): referencia de CG (0,50 = centro geométrico; es una hipótesis: si conoces el centro de carena real del barco, introdúcelo). El peso del casco se ajusta en el panel **Barco**.
+7. **Optimizar alineación** → hasta 3 propuestas (Alineación A/B/C), cada una con su esquema y métricas.
 
 ### Modo Manual
 Arrastra una ficha del **Banco** a un puesto (o pulsa ficha y luego puesto). *Vaciar tripulación*, *Exportar a Excel* y *Abrir alineación guardada* están en el banco. Las métricas se actualizan al instante.
@@ -120,7 +119,7 @@ Arrastra una ficha del **Banco** a un puesto (o pulsa ficha y luego puesto). *Va
 - **Reemplaza** la plantilla, el barco y los ajustes actuales (te pide confirmación antes). Si quieres conservar lo actual, expórtalo antes.
 - Solo se lee la hoja «Datos (no editar)». Lo que cambies a mano en las otras hojas **no** se lee al reabrir.
 - Solo se pueden abrir archivos exportados con la versión 1.5.0 o posterior. Los de 1.5.x (una sola lista de posiciones) se abren y sus posiciones se reparten por tipo según el barco del propio archivo; la app lo avisa.
-- Los archivos exportados con 1.6.0 o posterior no se pueden abrir con una versión anterior de la app.
+- Los archivos exportados con 1.7.0 o posterior no se pueden abrir con una versión anterior de la app. Los de versiones anteriores que traían la categoría del patrón se abren igual: ese dato se ignora.
 - Si el barco venía del maestro de barcos y no está en el tuyo, se añade; si ya existe con otras dimensiones, manda el archivo.
 - El archivo contiene nombre, peso y potencia de **toda** la plantilla (no solo de quienes van en el barco): trátalo como dato personal al compartirlo.
 

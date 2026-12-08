@@ -36,7 +36,7 @@ Un método basado en la elipse de flotación se probó y se descartó: daba un c
 
 ## Qué se muestra y qué es solo una heurística
 La interfaz distingue dos niveles (interruptor **Básico / Avanzado**; solo cambia lo mostrado, no el cálculo):
-- **Siempre visibles:** peso medio frente al máximo (regla de categoría), potencia total, desequilibrio de bandas en peso y vatios, desplazamiento del CG, cuadrantes y círculo de equilibrio.
+- **Siempre visibles:** peso medio frente al máximo, potencia total, desequilibrio de bandas en peso y vatios, desplazamiento del CG, cuadrantes y círculo de equilibrio.
 - **Solo en avanzado:** desequilibrio por W/kg (derivado de los otros dos), asiento (el mismo desplazamiento dividido por GML ≈ eslora, con precisión aparente que no tiene), dispersión de masas (índice, no validado), homogeneidad de pareja (criterio técnico, no físico), los pesos de cada criterio en la optimización (todos 1,0, sin calibrar) y la referencia de CG.
 - **Desplazamiento del CG:** es relativo a la referencia de CG (por defecto 0,50, que equivale a suponer centro de carena y CG del casco en el centro geométrico). Compara alineaciones entre sí; el valor absoluto necesitaría la referencia real.
 - **Coeficiente de bloque:** ya no se muestra como cifra en las tarjetas. Solo comprueba, con la tripulación nominal, que eslora, manga, calado y peso son coherentes entre sí (rango razonable 0,20–0,60; solo detecta errores gruesos).
