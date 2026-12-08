@@ -13,6 +13,9 @@ assert(cuerpoCargarDatos, 'No se encontró cargarDatos() en index.html');
 assert(!/cargarEjemplo\(/.test(cuerpoCargarDatos[0]), 'cargarDatos() no debe precargar la plantilla de ejemplo');
 assert(/id="btnExample"[^>]*>Cargar tripulación de ejemplo</.test(html), 'el botón de ejemplo debe llamarse «Cargar tripulación de ejemplo»');
 
+// Sin control del peso del patrón: ni el selector, ni la tabla de categorías, ni el aviso de peso mínimo
+assert(!/selCategoria|CATEGORIAS|pesoMinPatron|esCandidatoPatron|chip-warn|bajo mínimo|cumple el peso mínimo|peso suficiente/.test(html), 'index.html aún menciona la categoría o el peso mínimo del patrón');
+
 const test = `
   const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, msg + ' (' + a + ' vs ' + b + ')');
 
@@ -175,7 +178,7 @@ const test = `
   const rtBarcosPrevios = state.barcos, rtConfigPrevia = JSON.parse(JSON.stringify(state.config)); // este bloque cambia el estado compartido: se restaura al terminar
   ORDEN_TIPOS.forEach(k => {
     state.config.tipoBarco = k; state.config.barcoId = ''; cargarValoresBarco(TIPOS_BARCO[k]);
-    state.config.prioridad = 'wkg'; state.config.wBanda = 1.7; state.config.categoria = 'senior_f'; state.config.bandaInicio = 'estribor';
+    state.config.prioridad = 'wkg'; state.config.wBanda = 1.7; state.config.bandaInicio = 'estribor';
     state.config.proelBanda = 'estribor'; state.config.xTrimObjetivo = 0.47; state.config.pesoMedioObjetivo = 79; state.config.calado = 0.21;
     reconstruirSlots(); cargarEjemplo(false);
     state.remeros[3].disponible = false; state.remeros[4].posiciones = {trainera: ['b2_bab', 'b2_est'], trainerilla: ['e1', 'e5'], batel: ['e2']}; // restricciones distintas en cada tipo: todas deben viajar en el archivo
@@ -189,7 +192,7 @@ const test = `
     // se borra todo y se pone otro barco/ajustes para comprobar que lo restaura el archivo y no el estado previo
     state.remeros = []; state.asignacionManual = {}; state.resultadosAuto = [];
     state.config.tipoBarco = 'trainera'; cargarValoresBarco(TIPOS_BARCO.trainera);
-    Object.assign(state.config, {prioridad: 'peso', wBanda: 1, categoria: 'senior_m', bandaInicio: 'babor', proelBanda: 'babor', xTrimObjetivo: 0.5, pesoMedioObjetivo: 82});
+    Object.assign(state.config, {prioridad: 'peso', wBanda: 1, bandaInicio: 'babor', proelBanda: 'babor', xTrimObjetivo: 0.5, pesoMedioObjetivo: 82});
     reconstruirSlots();
     aplicarAlineacionGuardada(rd.datos);
     assert(state.remeros.length === nRem, k + ': se pierden remeros (' + state.remeros.length + ' de ' + nRem + ')');
@@ -305,6 +308,44 @@ const test = `
     console.log('OK: posiciones por tipo de barco (migración, independencia entre tipos, Excel por tipo, formato 1 de la alineación)');
     state.config.tipoBarco = tipoPrev; reconstruirSlots(); }
 
+  // ---------- sin control del peso del patrón: cualquier peso es válido y nada depende de la categoría ----------
+  { const tipoPrev = state.config.tipoBarco;
+    assert(typeof CATEGORIAS === 'undefined' && typeof pesoMinPatron === 'undefined', 'ya no existen la categoría ni el peso mínimo del patrón');
+    assert(!('categoria' in state.config), 'la configuración por defecto ya no lleva categoría');
+    ORDEN_TIPOS.forEach(k => {
+      state.config.tipoBarco = k; state.config.barcoId = ''; cargarValoresBarco(TIPOS_BARCO[k]); reconstruirSlots(); cargarEjemplo(false);
+      const patrones = state.remeros.filter(r => esCompatible(r, 'patron'));
+      assert(patrones.length > 0, k + ': el ejemplo debe tener patrón');
+      [30, 49, 54.9, 55, 130].forEach(kg => {
+        patrones.forEach(p => { p.peso = kg; });
+        assert(patrones.every(p => esCompatible(p, 'patron') && slotValidoPara(p, 'patron')), k + ': un patrón de ' + kg + ' kg debe ser elegible');
+        assert(patrones.every(p => contarCompatibles(p) >= 1), k + ': contarCompatibles no debe filtrar por peso (' + kg + ' kg)');
+        const top = optimizarTop3();
+        assert(top.length > 0 && patrones.some(p => p.id === top[0].asignacion.patron), k + ': el optimizador debe poder poner un patrón de ' + kg + ' kg');
+      });
+    });
+    // exportación: sin fila «Categoría», sin AJUSTE categoria y en formato 3
+    state.config.tipoBarco = 'trainera'; state.config.barcoId = ''; cargarValoresBarco(TIPOS_BARCO.trainera); reconstruirSlots(); cargarEjemplo(false);
+    exportarTripulacionExcel(optimizarTop3()[0].asignacion, 'sin_categoria.xlsx');
+    const wbS = XLSX.readFile('sin_categoria.xlsx');
+    assert(!XLSX.utils.sheet_to_json(wbS.Sheets['Resumen'], {header:1, defval:''}).some(f => f[0] === 'Categoría'), 'el resumen exportado ya no tiene la fila Categoría');
+    const datosS = XLSX.utils.sheet_to_json(wbS.Sheets[HOJA_DATOS], {header:1, defval:''});
+    assert(FORMATO_DATOS === 3 && datosS[0][1] === 3, 'la hoja de datos nueva es de formato 3');
+    assert(!datosS.some(f => f[0] === 'AJUSTE' && f[1] === 'categoria'), 'la hoja de datos ya no guarda la categoría');
+    const rdS = leerAlineacionGuardada(wbS);
+    assert(!rdS.error && !('categoria' in rdS.datos.config), 'el archivo nuevo se abre sin categoría: ' + rdS.error);
+    // archivos antiguos (formatos 1 y 2) que traen AJUSTE categoria: se abren y la categoría se ignora
+    ['senior_f', 'libre', 'valor_raro'].forEach(cat => {
+      const fAnt = rtEditar(XLSX.readFile('sin_categoria.xlsx'), a => { a[0][1] = 2; a.splice(1, 0, ['AJUSTE', 'categoria', cat]); });
+      const rAnt = leerAlineacionGuardada(fAnt);
+      assert(!rAnt.error, 'un archivo de formato 2 con categoría «' + cat + '» debe abrirse: ' + rAnt.error);
+      aplicarAlineacionGuardada(rAnt.datos);
+      assert(!('categoria' in state.config), 'abrir un archivo antiguo no debe reintroducir la categoría');
+      assert(Object.keys(state.asignacionManual).length === Object.keys(optimizarTop3()[0].asignacion).length, 'el archivo antiguo debe recuperar la asignación completa');
+    });
+    state.config.tipoBarco = tipoPrev; reconstruirSlots(); }
+  console.log('OK: sin control del peso del patrón (elegibilidad, exportación formato 3, lectura de formatos 1-2, config guardada)');
+
   // ---------- confirmación antes de sustituir o borrar la plantilla (solo si ya hay remeros) ----------
   { const rtRem = state.remeros; let preguntas = 0, respuesta = true;
     window.confirm = () => { preguntas++; return respuesta; };
@@ -410,6 +451,10 @@ const test = `
     assert(JSON.parse(raw).length === n, 'la plantilla recuperada no coincide');
     await guardarBarcos();
     assert(JSON.parse(__mem['optimizador:maestro-barcos']).length === 4, 'el maestro no se guardó');
+    // lo guardado en el navegador por versiones anteriores trae categoria: se descarta al cargar
+    __mem['optimizador:config-optimizador'] = JSON.stringify(Object.assign({}, state.config, {categoria: 'senior_m'}));
+    try { await cargarDatos(); } catch (e) { /* sincronizarControles y renderTodo no existen en el harness: la limpieza ocurre antes */ }
+    assert(!('categoria' in state.config), 'cargarDatos debe descartar la categoría guardada por versiones anteriores');
     window.storage = { get: async () => { throw new Error('boom'); }, set: async () => { throw new Error('boom'); } };
     assert(await storageGet('x') === null, 'un fallo de window.storage debe devolver null');
     console.log('OK: persistencia localStorage');
