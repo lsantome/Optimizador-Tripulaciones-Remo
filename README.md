@@ -47,7 +47,7 @@ Columnas: `Tipo · Nombre · Eslora (m) · Manga (m) · Puntal (m) · Calado (m)
 ## Limitaciones (léelas antes de fiarte de los números)
 
 - **Trainerilla y batel: parte del modelo es una hipótesis.** El calado, la separación entre bancadas (1,2 m) y la banda de remada alterna no son datos medidos (ver [docs/MODELO.md](docs/MODELO.md)). Afectan al trimado y al asiento estimados. Ajusta la eslora y, si tienes cotas reales, abre un issue para incorporarlas.
-- Las reglas de categoría del patrón (peso mínimo) son las mismas para los tres tipos de barco.
+- **La app no controla el peso del patrón:** cualquier patrón con la posición `T` es válido, sea cual sea su peso. El peso mínimo reglamentario depende de la competición y de la categoría; compruébalo tú. Su peso sí cuenta en el peso total, el centro de gravedad y el peso medio.
 
 - **Funciona sin conexión**: SheetJS 0.18.5 (Excel) y la tipografía IBM Plex van incluidas. Hay tres formas de usarlo:
   - **Versión autónoma** (`optimizador-tripulaciones-remo.html`, ~1,2 MB): un único archivo sin dependencias externas; se genera con `npm run build` y se publica en cada release.

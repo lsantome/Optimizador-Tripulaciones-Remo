@@ -3,6 +3,19 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 La versión de `package.json` es la fuente de verdad: la etiqueta de Git `vX.Y.Z` debe coincidir con ella (el workflow de Android lo comprueba).
 
+## [1.7.0] - 2026-12-08
+
+### Removed
+- **Control del peso mínimo del patrón.** Se suprime el selector **Categoría** (senior masculino 55 kg / senior femenino 50 kg / otra) y todo lo que dependía de él: el filtro de elegibilidad del patrón (ahora vale cualquier persona con la posición `T`, sea cual sea su peso), el rechazo al colocar un patrón ligero en el barco, el aviso «T, bajo mínimo» de las fichas, la condición «≥ N kg» y el mensaje «nadie con posición T cumple el peso mínimo» del resumen de la plantilla y la fila **Categoría** del Excel exportado. El peso del patrón sigue contando en la masa total, el centro de gravedad y el peso medio; no se cambia ninguna otra regla ni el cálculo.
+- La app ya no comprueba el peso reglamentario del patrón (depende de la competición y de la categoría): queda a criterio del usuario.
+
+### Changed
+- **Alineación guardada: formato de datos 3** (sin el ajuste `categoria`). Los archivos de formato 1 y 2 se siguen abriendo y el valor de categoría que traigan se ignora; los de formato 3 no se abren con versiones anteriores de la app.
+- Los ajustes guardados en el navegador por versiones anteriores pierden la clave `categoria` al abrir la app.
+
+### Tests
+- El patrón de cualquier peso (30–130 kg) es elegible y el optimizador puede asignarlo en los tres tipos de barco; exportación sin categoría y en formato 3; apertura de archivos de formato 1 y 2 con categoría válida, `libre` o un valor desconocido; limpieza de la categoría guardada; index.html sin referencias al control suprimido.
+
 ## [1.6.0] - 2026-11-09
 
 ### Changed

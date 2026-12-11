@@ -274,7 +274,6 @@
   .chip{background:var(--panel-2); border:1px solid var(--line); border-radius:9px; padding:7px 10px; cursor:grab; font-size:12px; min-width:118px; transition:border-color .15s;}
   .chip:hover{border-color:var(--accent-dim);}
   .chip.chip-selected{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent);}
-  .chip.chip-warn{border-color:var(--warn-dim);}
   .chip-name{display:block; font-weight:600;}
   .chip-sub{display:block; font-size:10.5px; color:var(--text-dim2); font-family:var(--font-mono); margin-top:2px;}
   .bench-empty{color:var(--text-dim2); font-size:12px;}
@@ -397,7 +396,7 @@
     <span class="import-status" id="importStatus"></span>
   </div>
   <div class="note-box" style="margin-bottom:20px;">
-    <b>Formato del Excel:</b> una fila por remero, 6 columnas en este orden — nombre · peso (kg) · potencia (W) · posiciones trainera · posiciones trainerilla · posiciones batel. Nombre y peso son obligatorios; si falta alguno, esa fila se rechaza y se avisa. Potencia es opcional. <b>Cada tipo de barco tiene sus propias posiciones</b> (el 4 de un batel no es el 4 de una trainera) y una columna vacía = sin restricción en ese tipo (puede ir en cualquier puesto de remero). Códigos separados por comas: en <b>trainera</b> <b>1B, 1E, 2B, 2E, 3B, 3E, 4B, 4E, 5B, 5E, 6B, 6E</b> (bancada + banda) y <b>P</b> (proel); en <b>trainerilla y batel</b> (bancadas individuales sobre el eje) números de popa a proa (1–6 y 1–4); <b>T</b> (patrón) vale en las tres columnas. Un código que no existe en ese barco (p. ej. 5 en batel) rechaza la fila. Ejemplo trainera: <span style="font-family:var(--font-mono)">3E,4E,5E</span>. El patrón no es una lista aparte: cualquier remero con <b>T</b> en el barco activo (y peso suficiente) es candidato. Una 7ª columna opcional de W/kg es solo informativa. Los Excel del formato anterior (una sola columna de posiciones) se siguen aceptando y se reparten entre tipos. Importar sustituye la plantilla actual.
+    <b>Formato del Excel:</b> una fila por remero, 6 columnas en este orden — nombre · peso (kg) · potencia (W) · posiciones trainera · posiciones trainerilla · posiciones batel. Nombre y peso son obligatorios; si falta alguno, esa fila se rechaza y se avisa. Potencia es opcional. <b>Cada tipo de barco tiene sus propias posiciones</b> (el 4 de un batel no es el 4 de una trainera) y una columna vacía = sin restricción en ese tipo (puede ir en cualquier puesto de remero). Códigos separados por comas: en <b>trainera</b> <b>1B, 1E, 2B, 2E, 3B, 3E, 4B, 4E, 5B, 5E, 6B, 6E</b> (bancada + banda) y <b>P</b> (proel); en <b>trainerilla y batel</b> (bancadas individuales sobre el eje) números de popa a proa (1–6 y 1–4); <b>T</b> (patrón) vale en las tres columnas. Un código que no existe en ese barco (p. ej. 5 en batel) rechaza la fila. Ejemplo trainera: <span style="font-family:var(--font-mono)">3E,4E,5E</span>. El patrón no es una lista aparte: cualquier remero con <b>T</b> en el barco activo es candidato. Una 7ª columna opcional de W/kg es solo informativa. Los Excel del formato anterior (una sola columna de posiciones) se siguen aceptando y se reparten entre tipos. Importar sustituye la plantilla actual.
   </div>
 
   <section class="panel">
@@ -487,14 +486,6 @@
       <section class="panel">
         <div class="panel-head"><div class="panel-title">Criterios</div></div>
 
-        <div class="field">
-          <label for="selCategoria">Categoría <span class="info-tip" tabindex="0" data-tooltip="Fija el peso mínimo reglamentario que debe cumplir el patrón. No afecta a los remeros.">ⓘ</span></label>
-          <select id="selCategoria">
-            <option value="senior_m">Senior masculino — mín. 55 kg</option>
-            <option value="senior_f">Senior femenino — mín. 50 kg</option>
-            <option value="libre">Otra categoría — peso libre</option>
-          </select>
-        </div>
 
         <div class="field">
           <label for="selProelBanda" id="lblProelBanda">Banda del proel <span class="info-tip" tabindex="0" data-tooltip="El proel se sienta en el eje longitudinal (su peso no cuenta para ninguna banda), pero rema fijo a un lado. Cambia aquí cuál, según cómo reme tu proel: afecta al cuadrante y al desequilibrio de bandas por potencia.">ⓘ</span></label>
@@ -686,12 +677,6 @@ function construirSlots(tipoKey, eslora, bandaInicio){
 let SLOTS = construirSlots('trainera', 12);
 let SLOTS_REMERO = SLOTS.filter(function(s){ return s.role !== 'patron'; });
 
-const CATEGORIAS = {
-  senior_m: {label:'Senior masculino', pesoMinPatron:55},
-  senior_f: {label:'Senior femenino',  pesoMinPatron:50},
-  libre:    {label:'Otra categoría',   pesoMinPatron:0}
-};
-
 let idCounter = 1;
 function nuevoId(){ return 'p' + (idCounter++) + '_' + Math.random().toString(36).slice(2,7); }
 
@@ -699,7 +684,6 @@ let state = {
   remeros: [],
   barcos: [], // maestro de barcos importado: {id, tipo, nombre, eslora, manga, puntal, calado, peso}
   config: {
-    categoria: 'senior_m',
     tipoBarco: 'trainera',
     barcoId: '',
     pesoCasco: PESO_CASCO_DEFAULT,
@@ -728,8 +712,6 @@ let state = {
   asignacionManual: {},
   chipSeleccionado: null
 };
-
-function pesoMinPatron(){ return CATEGORIAS[state.config.categoria].pesoMinPatron; }
 
 function buscarPersona(id){
   if(!id) return null;
@@ -797,9 +779,6 @@ function esCompatible(remero, slotId){
   const permitidas = posicionesPermitidas(remero);
   return permitidas === null || permitidas.indexOf(slotId) !== -1;
 }
-function esCandidatoPatron(remero){
-  return esCompatible(remero, 'patron') && remero.peso >= pesoMinPatron();
-}
 function puedeRemar(remero){
   // false solo si el remero está marcado EXCLUSIVAMENTE como patrón (posiciones = ['patron']).
   // Un patrón nunca tiene datos de potencia ni se le exige: ni como criterio de selección, ni en las visualizaciones.
@@ -810,7 +789,7 @@ function puedeRemar(remero){
 function contarCompatibles(remero){
   let n = 0;
   SLOTS.forEach(function(slot){
-    if(slot.id === 'patron'){ if(esCandidatoPatron(remero)) n++; }
+    if(slot.id === 'patron'){ if(esCompatible(remero, 'patron')) n++; }
     else if(esCompatible(remero, slot.id)) n++;
   });
   return n;
@@ -1065,7 +1044,7 @@ function shuffle(arr){
 }
 
 function slotValidoPara(persona, slotId){
-  if(slotId === 'patron') return esCandidatoPatron(persona);
+  if(slotId === 'patron') return esCompatible(persona, 'patron');
   return esCompatible(persona, slotId);
 }
 
@@ -1149,7 +1128,7 @@ function distanciaAsignaciones(a,b){
 }
 
 function hayPatronElegible(){
-  return remerosDisponibles().some(esCandidatoPatron);
+  return remerosDisponibles().some(function(r){ return esCompatible(r, 'patron'); });
 }
 
 function optimizarTop3(){
@@ -1511,7 +1490,7 @@ async function storageSet(clave, valor){
 
 async function cargarDatos(){
   try{ const r = await storageGet('plantilla-remeros'); if(r){ const arr = JSON.parse(r); if(Array.isArray(arr)){ state.remeros = arr; } } }catch(e){}
-  try{ const c = await storageGet('config-optimizador'); if(c){ Object.assign(state.config, JSON.parse(c)); } }catch(e){}
+  try{ const c = await storageGet('config-optimizador'); if(c){ Object.assign(state.config, JSON.parse(c)); delete state.config.categoria; /* ajuste suprimido: se descarta lo guardado por versiones anteriores */ } }catch(e){}
   try{ const m = await storageGet('tripulacion-manual'); if(m){ state.asignacionManual = JSON.parse(m); } }catch(e){}
   try{
     const bs = await storageGet('maestro-barcos');
@@ -1819,7 +1798,6 @@ function exportarTripulacionExcel(asignacion, nombreArchivo, idEstado){
     ['Referencia de CG (0=proa,1=popa)', state.config.xTrimObjetivo],
     ['Desplazamiento del CG respecto a la referencia (cm sobre ' + state.config.eslora + ' m de eslora; + hacia popa)', desvTrimCm],
     ['Momento de cabeceo relativo (%)', Math.round(ev.iPitchNorm*1000)/10],
-    ['Categoría', CATEGORIAS[state.config.categoria].label],
     ['Barco (tipo)', tipoActual().label],
     ['Barco (nombre)', nombreBarcoActivo()],
     ['Disposición', tipoActual().individual ? 'Bancadas individuales sobre el eje (remada alterna; bancada 1 por ' + state.config.bandaInicio + ')' : 'Bancadas dobles' + (tipoActual().proel ? ' + proel' : '')],
@@ -1871,15 +1849,16 @@ function exportarTripulacionExcel(asignacion, nombreArchivo, idEstado){
    Formato (una fila por dato; no hay JSON en una celda porque Excel limita la celda a 32.767 caracteres):
      fila 1:  MARCA_DATOS | formato | versión de la app | fecha ISO
      AJUSTE   | clave | valor                          (barcoNombre + AJUSTES_TEXTO + AJUSTES_NUM)
+              (formatos 1 y 2: además «categoria», que ya no existe; si aparece se ignora)
      REMERO   | n | nombre | peso | potencia | posiciones trainera | posiciones trainerilla | posiciones batel | disponible 1/0
               (formato 1: una sola columna de posiciones y después disponible; se sigue leyendo)
+     Formato 3: igual que el 2 sin el ajuste «categoria» (se suprimió el control del peso mínimo del patrón).
      PUESTO   | id del puesto | n del remero
    Si cambia el formato, sube FORMATO_DATOS (la app rechaza archivos con un formato más nuevo que el suyo). */
 const HOJA_DATOS = 'Datos (no editar)';
 const MARCA_DATOS = 'OAR-ALINEACION';
-const FORMATO_DATOS = 2;
+const FORMATO_DATOS = 3;
 const AJUSTES_TEXTO = {
-  categoria: function(){ return Object.keys(CATEGORIAS); },
   tipoBarco: function(){ return Object.keys(TIPOS_BARCO); },
   prioridad: function(){ return ['peso', 'vatios', 'wkg']; },
   proelBanda: function(){ return ['babor', 'estribor']; },
@@ -1939,6 +1918,7 @@ function leerAlineacionGuardada(wb){
     if(tipo === 'AJUSTE'){
       const k = String(f[1]).trim();
       if(k === 'barcoNombre'){ barcoNombre = String(f[2]).trim(); continue; }
+      if(k === 'categoria') continue; // formatos 1 y 2: ajuste ya suprimido; se ignora
       if(AJUSTES_TEXTO[k]){
         const v = String(f[2]).trim();
         if(AJUSTES_TEXTO[k]().indexOf(v) === -1) errores.push('Fila ' + fila + ': valor no válido para «' + k + '» (' + v + ').'); else cfg[k] = v;
@@ -1983,7 +1963,7 @@ function leerAlineacionGuardada(wb){
     }
   }
   if(errores.length === 0){
-    ['categoria', 'tipoBarco', 'prioridad', 'proelBanda', 'bandaInicio'].concat(AJUSTES_NUM.map(function(a){ return a[0]; })).forEach(function(k){
+    ['tipoBarco', 'prioridad', 'proelBanda', 'bandaInicio'].concat(AJUSTES_NUM.map(function(a){ return a[0]; })).forEach(function(k){
       if(cfg[k] === undefined) errores.push('Falta el ajuste «' + k + '».');
     });
     for(let j = 0; j < remeros.length; j++) if(remeros[j] === undefined) { errores.push('Faltan remeros en la numeración (hueco en el nº ' + (j + 1) + ').'); break; }
@@ -2220,18 +2200,17 @@ function actualizarMetaPlantilla(){
   document.getElementById('poolCountRemeros').textContent = state.remeros.length + ' remeros';
 
   const metaR = document.getElementById('poolMetaRemeros');
-  const min = pesoMinPatron();
   const disp = remerosDisponibles();
-  const elegiblesPatron = disp.filter(esCandidatoPatron).length;
+  const elegiblesPatron = disp.filter(function(r){ return esCompatible(r, 'patron'); }).length;
 
   const nRem = SLOTS_REMERO.length;
-  let msg = state.remeros.length + ' en plantilla · ' + tipoActual().label + ': se necesitan ' + nRem + ' remeros + 1 patrón (posición «T», ≥ ' + min + ' kg)';
+  let msg = state.remeros.length + ' en plantilla · ' + tipoActual().label + ': se necesitan ' + nRem + ' remeros + 1 patrón (posición «T»)';
   const sinPuesto = remerosDisponibles().filter(function(r){ return contarCompatibles(r) === 0 && !esCompatible(r, 'patron'); }).length;
   const problema = (disp.length < nRem) || (elegiblesPatron === 0);
   metaR.className = 'pool-meta' + (problema ? ' warn' : '');
   if(disp.length < nRem) msg += ' · disponibles: ' + disp.length;
   if(sinPuesto > 0) msg += ' · ' + sinPuesto + ' sin ningún puesto compatible en este barco';
-  if(elegiblesPatron === 0) msg += ' · nadie con posición «T» cumple el peso mínimo';
+  if(elegiblesPatron === 0) msg += ' · nadie tiene la posición «T» (patrón)';
   metaR.textContent = msg;
 
   renderListaDisponibles();
@@ -2240,7 +2219,7 @@ function actualizarMetaPlantilla(){
 
 function actualizarEstadoAutomatico(){
   const disp = remerosDisponibles();
-  const elegiblesPatron = disp.filter(esCandidatoPatron).length;
+  const elegiblesPatron = disp.filter(function(r){ return esCompatible(r, 'patron'); }).length;
 
   const elCountDisp = document.getElementById('countDisponibles');
   const elCountTotal = document.getElementById('countTotal');
@@ -2647,7 +2626,6 @@ function colocarEnSlot(slotId, personId){
   const slot = SLOTS.find(function(s){ return s.id === slotId; });
   const persona = buscarPersona(personId);
   if(!slot || !persona) return false;
-  if(slotId === 'patron' && persona.peso < pesoMinPatron()) return false;
 
   Object.keys(state.asignacionManual).forEach(function(sid){
     if(state.asignacionManual[sid] === personId) delete state.asignacionManual[sid];
@@ -2666,15 +2644,13 @@ function renderBanco(){
   const banco = state.remeros.filter(function(r){ return !idsEnBarco.has(r.id); });
 
   function chipHtml(persona){
-    const candidatoPatron = esCompatible(persona, 'patron');
-    const bajoPeso = candidatoPatron && persona.peso < pesoMinPatron();
     const partes = [];
     if(puedeRemar(persona)){
       partes.push(tienePotenciaValida(persona) ? (persona.potencia + ' W') : 'sin potencia');
     }
     partes.push(resumenPosiciones(persona));
-    const extra = partes.join(' · ') + (bajoPeso ? ' (T, bajo mínimo)' : '');
-    return '<div class="chip' + (bajoPeso?' chip-warn':'') + (state.chipSeleccionado===persona.id?' chip-selected':'') + '" draggable="true" data-id="' + persona.id + '">' +
+    const extra = partes.join(' · ');
+    return '<div class="chip' + (state.chipSeleccionado===persona.id?' chip-selected':'') + '" draggable="true" data-id="' + persona.id + '">' +
       '<span class="chip-name">' + persona.nombre + '</span>' +
       '<span class="chip-sub">' + persona.peso + ' kg · ' + extra + '</span></div>';
   }
@@ -2722,7 +2698,6 @@ function cambiarModoTripulacion(modo){
 }
 
 function sincronizarControles(){
-  document.getElementById('selCategoria').value = state.config.categoria;
   document.getElementById('selPrioridad').value = state.config.prioridad;
   document.getElementById('selProelBanda').value = state.config.proelBanda;
   document.getElementById('inpPesoMedioObjetivo').value = state.config.pesoMedioObjetivo;
@@ -2821,9 +2796,6 @@ function bind(){
     state.remeros = []; guardarRemeros(); renderTablaRemeros();
   });
 
-  document.getElementById('selCategoria').addEventListener('change', function(e){
-    state.config.categoria = e.target.value; guardarConfig(); actualizarMetaPlantilla();
-  });
   document.getElementById('selPrioridad').addEventListener('change', function(e){ state.config.prioridad = e.target.value; guardarConfig(); });
   document.getElementById('selBandaInicio').addEventListener('change', function(e){
     state.config.bandaInicio = e.target.value === 'estribor' ? 'estribor' : 'babor';
